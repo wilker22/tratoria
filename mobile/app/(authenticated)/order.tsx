@@ -1,7 +1,7 @@
 import { Select } from "@/components/select";
 import { colors, fontSize, spacing } from "@/constants/theme";
 import api from "@/services/api";
-import { Category } from "@/types";
+import { Category, Product } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -25,7 +25,9 @@ export default function Order() {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState("");
+  const [products, setProducts] = useState<Product[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
+  const [loadingProducts, setLoadingProducts] = useState(false);
   
 
   useEffect(() => {
@@ -35,6 +37,29 @@ export default function Order() {
 
     loadDataCategories();
   }, []);
+
+  useEffect(() => {
+    if(selectedCategory){
+      loadProducts(selectedCategory);
+    }else{
+      setProducts([]);
+      setSelectedCategory("");
+    }
+  }, [selectedCategory])
+
+  async function loadProducts(categoryId: string){
+    try {
+      setLoadingProducts(true);
+      const response = await api.get<Product[]>("/cateogory/product", {
+        params: { category_id: categoryId}
+      });
+      setProducts(response.data);
+    } catch (err) {
+      console.log(err)
+    }finally{
+      setLoadingProducts(false);
+    }
+  }
 
   async function loadCategories() {
     try {
@@ -78,6 +103,11 @@ export default function Order() {
           selectedValue={selectedCategory}
           onValueChange={setSelectedCategory}
         />
+        {loadingProducts ? (
+          <ActivityIndicator size="small" color={colors.brand} />
+        ) :  (
+          selectedCategory && <Select placeholder="Selecione um produto:" />
+        )}
       </ScrollView>
     </View>
   );
