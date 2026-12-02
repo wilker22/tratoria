@@ -1,3 +1,4 @@
+import { QuantityControl } from "@/components/QuantityControl";
 import { Select } from "@/components/select";
 import { colors, fontSize, spacing } from "@/constants/theme";
 import api from "@/services/api";
@@ -26,6 +27,8 @@ export default function Order() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
+  const [selectedProduct, setSelectedProduct] = useState("");
+  const [quantity, setQuantity] = useState(1);
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [loadingProducts, setLoadingProducts] = useState(false);
   
@@ -106,7 +109,24 @@ export default function Order() {
         {loadingProducts ? (
           <ActivityIndicator size="small" color={colors.brand} />
         ) :  (
-          selectedCategory && <Select placeholder="Selecione um produto:" />
+          selectedCategory && <Select placeholder="Selecione um produto:" options={products.map( product => ({
+            label: product.name,
+            value: product.id
+          }) )}
+            selectedValue={selectedProduct}
+            onValueChange={setSelectedProduct}
+          />
+        )}
+
+        {selectedProduct && (
+          <View style={styles.quantitySection}>
+            <Text style={styles.quantityLabel}>Quantidade</Text>
+            <QuantityControl 
+                quantity={quantity} 
+                onIncrement={() => setQuantity(quantity => quantity + 1)}
+                onDecrement={() => setQuantity(quantity => quantity - 1)}
+            />
+          </View>
         )}
       </ScrollView>
     </View>
@@ -147,6 +167,18 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   scrollContent:{
-    padding: spacing.lg
+    padding: spacing.lg,
+    gap: 14
+  },
+  quantitySection:{
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: spacing.md
+  },
+  quantityLabel:{
+    color: colors.primary,
+    fontSize: fontSize.lg,
+    fontWeight: "bold"
   }
 });
