@@ -1,12 +1,13 @@
 import { borderRadius, colors, fontSize, spacing } from "@/constants/theme";
 import {
-    ActivityIndicator,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  TouchableOpacityProps,
 } from "react-native";
 
-interface ButtonProps {
+interface ButtonProps extends TouchableOpacityProps {
   title: string;
   variant?: "primary" | "secondary";
   loading?: boolean;
@@ -16,7 +17,7 @@ export function Button({
   title,
   variant = "primary",
   loading = false,
-  disable,
+  disabled,
   style,
   ...rest
 }: ButtonProps) {
@@ -27,7 +28,7 @@ export function Button({
       style={[
         { backgroundColor: backgroundColor },
         styles.button,
-        (disable || loading) && styles.buttonDisabled,
+        (disabled || loading) && styles.buttonDisabled,
         style,
       ]}
       {...rest}

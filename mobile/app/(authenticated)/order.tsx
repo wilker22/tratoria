@@ -1,20 +1,22 @@
-import { QuantityControl } from "@/components/QuantityControl";
+import { Button } from "@/components/button";
+import { OrderItem } from "@/components/OrderItem";
 import { Select } from "@/components/select";
 import { colors, fontSize, spacing } from "@/constants/theme";
 import api from "@/services/api";
-import { Category, Product } from "@/types";
+import { Category, Item, Product } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { QuantityControl } from "../../components/QuantityControl";
 
 export default function Order() {
   const router = useRouter();
@@ -26,12 +28,17 @@ export default function Order() {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState("");
+
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedProduct, setSelectedProduct] = useState("");
+
   const [quantity, setQuantity] = useState(1);
+
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [loadingProducts, setLoadingProducts] = useState(false);
-  
+  const [loadingAddItem, setLoadingAddItem] = useState(false);
+
+  const [items, setItems] = useState<Item[]>([]);
 
   useEffect(() => {
     async function loadDataCategories() {
@@ -42,37 +49,60 @@ export default function Order() {
   }, []);
 
   useEffect(() => {
-    if(selectedCategory){
+    if (selectedCategory) {
       loadProducts(selectedCategory);
-    }else{
+    } else {
       setProducts([]);
       setSelectedCategory("");
     }
-  }, [selectedCategory])
-
-  async function loadProducts(categoryId: string){
-    try {
-      setLoadingProducts(true);
-      const response = await api.get<Product[]>("/cateogory/product", {
-        params: { category_id: categoryId}
-      });
-      setProducts(response.data);
-    } catch (err) {
-      console.log(err)
-    }finally{
-      setLoadingProducts(false);
-    }
-  }
+  }, [selectedCategory]);
 
   async function loadCategories() {
     try {
       const response = await api.get<Category[]>("/category");
-      console.log(response.data);
       setCategories(response.data);
     } catch (err) {
       console.log(err);
     } finally {
       setLoadingCategories(false);
+    }
+  }
+
+  async function loadProducts(categoryId: string) {
+    try {
+      setLoadingProducts(true);
+
+      const response = await api.get<Product[]>("/category/product", {
+        params: { category_id: categoryId },
+      });
+
+      setProducts(response.data);
+    } catch (err) {
+      console.log(err);
+    } finally {
+      setLoadingProducts(false);
+    }
+  }
+
+  async function handleAddItem() {
+    try {
+      setLoadingAddItem(true);
+
+      const response = await api.post<Item>("/order/add", {
+        order_id: order_id,
+        product_id: selectedProduct,
+        amount: quantity,
+      });
+
+      setItems([...items, response.data]);
+
+      setSelectedCategory("");
+      setSelectedProduct("");
+      setQuantity(1);
+    } catch (err) {
+      console.log(err);
+    } finally {
+      setLoadingAddItem(false);
     }
   }
 
@@ -95,37 +125,67 @@ export default function Order() {
           </Pressable>
         </View>
       </View>
+
       <ScrollView style={styles.scrollContent}>
-        <Select 
+        <Select
           label="Categorias"
           placeholder="Selecione a categoria..."
-          options={categories.map(category => ({
+          options={categories.map((category) => ({
             label: category.name,
-            value: category.id
+            value: category.id,
           }))}
           selectedValue={selectedCategory}
           onValueChange={setSelectedCategory}
         />
+
         {loadingProducts ? (
           <ActivityIndicator size="small" color={colors.brand} />
-        ) :  (
-          selectedCategory && <Select placeholder="Selecione um produto:" options={products.map( product => ({
-            label: product.name,
-            value: product.id
-          }) )}
-            selectedValue={selectedProduct}
-            onValueChange={setSelectedProduct}
-          />
+        ) : (
+          selectedCategory && (
+            <Select
+              placeholder="Selecione um produto..."
+              options={products.map((product) => ({
+                label: product.name,
+                value: product.id,
+              }))}
+              selectedValue={selectedProduct}
+              onValueChange={setSelectedProduct}
+            />
+          )
         )}
 
         {selectedProduct && (
           <View style={styles.quantitySection}>
             <Text style={styles.quantityLabel}>Quantidade</Text>
-            <QuantityControl 
-                quantity={quantity} 
-                onIncrement={() => setQuantity(quantity => quantity + 1)}
-                onDecrement={() => setQuantity(quantity => quantity - 1)}
+            <QuantityControl
+              quantity={quantity}
+              onIncrement={() => setQuantity((quantity) => quantity + 1)}
+              onDecrement={() => {
+                if (quantity <= 1) {
+                  setQuantity(1);
+                  return;
+                }
+
+                setQuantity((quantity) => quantity - 1);
+              }}
             />
+          </View>
+        )}
+
+        {selectedProduct && (
+          <Button
+            title="Adicionar"
+            onPress={handleAddItem}
+            variant="secondary"
+          />
+        )}
+
+        {items.length > 0 && (
+          <View style={styles.itemsSection}>
+            <Text style={styles.itemsTitle}>Itens adicionados</Text>
+            {items.map((item) => (
+              <OrderItem item={item} key={item.id} onRemove={async () => {}} />
+            ))}
           </View>
         )}
       </ScrollView>
@@ -166,19 +226,28 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     borderRadius: 8,
   },
-  scrollContent:{
+  scrollContent: {
     padding: spacing.lg,
-    gap: 14
+    gap: 14,
   },
-  quantitySection:{
+  quantitySection: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: spacing.md
+    paddingVertical: spacing.md,
   },
-  quantityLabel:{
+  quantityLabel: {
     color: colors.primary,
     fontSize: fontSize.lg,
-    fontWeight: "bold"
-  }
+    fontWeight: "bold",
+  },
+  itemsSection: {
+    marginTop: spacing.xl,
+    gap: spacing.md,
+  },
+  itemsTitle: {
+    color: colors.primary,
+    fontWeight: "bold",
+    fontSize: fontSize.lg,
+  },
 });

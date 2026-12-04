@@ -11,13 +11,13 @@ interface QuantityControlProps{
 export function QuantityControl({onIncrement, onDecrement, quantity} : QuantityControlProps){
     return(
         <View style={styles.container}>
-            <Pressable style={styles.button}>
+            <Pressable style={[styles.button, quantity <=1 && { backgroundColor: colors.gray }]}  onPress={onDecrement}>
                 <Text style={styles.buttonText}>-</Text>
             </Pressable>
             <View style={styles.quantityContainer}>
                 <Text style={styles.quantityText}>{quantity}</Text>
             </View>
-            <Pressable style={styles.button}>
+            <Pressable style={styles.button} onPress={onIncrement}>
                 <Text style={styles.buttonText}>+</Text>
             </Pressable>
         </View>

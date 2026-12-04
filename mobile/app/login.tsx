@@ -1,8 +1,4 @@
-import { Button } from "@/components/button";
-import { Input } from "@/components/Input";
 import { colors, fontSize, spacing } from "@/constants/theme";
-import { useAuth } from "@/contexts/AuthContext";
-import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
@@ -12,6 +8,11 @@ import {
   Text,
   View,
 } from "react-native";
+
+import { useAuth } from "@/contexts/AuthContext";
+import { useRouter } from "expo-router";
+import { Button } from "../components/button";
+import { Input } from "../components/Input";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -23,6 +24,7 @@ export default function Login() {
   async function handleLogin() {
     if (!email.trim() || !password.trim()) {
       Alert.alert("Atenção", "Preencha todos os campos!");
+      return;
     }
 
     try {
@@ -45,28 +47,30 @@ export default function Login() {
       >
         <View style={styles.logoContainer}>
           <Text style={styles.logoText}>
-            WJ<Text style={styles.logoBrand}>Pizzaria</Text>
+            Sujeito<Text style={styles.logoBrand}>Pizzaria</Text>
           </Text>
-          <Text style={styles.logoSubtitle}>Garçon App</Text>
+          <Text style={styles.logoSubtitle}>Garçom app</Text>
         </View>
 
         <View style={styles.formContainer}>
           <Input
-            Label="E-mail"
-            placeholder="Digite seu e-mail..."
+            label="Email"
+            placeholder="Digite seu email..."
             placeholderTextColor={colors.gray}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
           />
+
           <Input
-            Label="Senha"
+            label="Senha"
             placeholder="Digite sua senha..."
             placeholderTextColor={colors.gray}
             secureTextEntry={true}
             value={password}
             onChangeText={setPassword}
           />
+
           <Button title="Acessar" loading={loading} onPress={handleLogin} />
         </View>
       </ScrollView>
