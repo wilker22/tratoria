@@ -1,3 +1,4 @@
+import { Button } from "@/components/button";
 import { Input } from "@/components/Input";
 import { borderRadius, colors, fontSize, spacing } from "@/constants/theme";
 import { useAuth } from "@/contexts/AuthContext";
@@ -8,7 +9,6 @@ import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import {
   Alert,
-  Button,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -22,36 +22,43 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 export default function Dashboard() {
   const { signOut } = useAuth();
   const insets = useSafeAreaInsets();
-  const [tableNumber, setTableNumber] = useState("");
-  const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  async function handlOpenTable() {
+  const [tableNumber, setTableNumber] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleOpenTable() {
     if (!tableNumber) {
-      Alert.alert("Atenção", "Digite um número válido da mesa");
+      Alert.alert("Atenção", "Digite um numero da mesa válido.");
       return;
     }
+
     const table = parseInt(tableNumber);
-    //-> Not a Number
+
     if (isNaN(table) || table <= 0) {
-      Alert.alert("Atenção", "Digite um número válido da mesa");
+      Alert.alert("Atenção", "Digite um numero da mesa válido.");
       return;
     }
 
     try {
       setLoading(true);
+
       const response = await api.post<Order>("/order", {
         table: table,
       });
 
       router.push({
         pathname: "/(authenticated)/order",
-        params: { table: response.data.table, order_id: response.data.id },
+        params: {
+          table: response.data.table.toString(),
+          order_id: response.data.id,
+        },
       });
+
       setTableNumber("");
     } catch (err) {
       console.log(err);
-      Alert.alert("Error", "Falha ao abrir a mesam tente mais tarde");
+      Alert.alert("Error", "Falha ao abrir mesa, tente mais tarde.");
     } finally {
       setLoading(false);
     }
@@ -60,16 +67,17 @@ export default function Dashboard() {
   return (
     <View style={styles.container}>
       <StatusBar style="light" backgroundColor={colors.background} />
+
       <KeyboardAvoidingView
         style={styles.keyboardContainer}
-        bahavior={Platform.OS === "ios" ? "padding" : "heigth"}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
           <View style={[styles.header, { paddingTop: insets.top + 24 }]}>
-            <TouchableOpacity style={styles.signoutButton}>
+            <TouchableOpacity style={styles.signoutButton} onPress={signOut}>
               <Text style={styles.signoutText}>Sair</Text>
             </TouchableOpacity>
           </View>
@@ -77,19 +85,21 @@ export default function Dashboard() {
           <View style={styles.content}>
             <View style={styles.logoContainer}>
               <Text style={styles.logoText}>
-                WJ<Text style={styles.logoBrand}>Pizzaria</Text>
+                Sujeito<Text style={styles.logoBrand}>Pizzaria</Text>
               </Text>
             </View>
-            <Text style={styles.title}>Novo Pedido</Text>
+
+            <Text style={styles.title}>Novo pedido</Text>
             <Input
-              placeholder="Número da mesa..."
-              placeholderTextColor={colors.gray}
+              placeholder="Numero da mesa..."
               style={styles.input}
+              placeholderTextColor={colors.gray}
               value={tableNumber}
               onChangeText={setTableNumber}
               keyboardType="numeric"
             />
-            <Button title="Abrir mesa" onPress={handlOpenTable} />
+
+            <Button title="Abrir mesa" onPress={handleOpenTable} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -145,7 +155,7 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xl,
     color: colors.primary,
     textAlign: "center",
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
   input: {
     marginBottom: spacing.md,
